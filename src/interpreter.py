@@ -4,8 +4,9 @@ import json
 import sys
 
 from asm_parser import AssemblerError
+from alu import sgn
 from encoder import decode_program
-from isa import DATA_MEMORY_SIZE, LOAD, READ, WRITE, ZERO
+from isa import DATA_MEMORY_SIZE, LOAD, READ, WRITE, SGN, ZERO
 
 
 class MachineError(Exception):
@@ -23,6 +24,7 @@ class Machine:
             LOAD: self.op_load,
             READ: self.op_read,
             WRITE: self.op_write,
+            SGN: self.op_sgn,
         }
 
     def read_cell(self, address):
@@ -49,6 +51,11 @@ class Machine:
         """Запись: память[память[B]] = память[C]."""
         target = self.read_cell(command["B"])
         self.write_cell(target, self.read_cell(command["C"]))
+
+    def op_sgn(self, command):
+        """Унарная операция: память[B] = sgn(память[память[C]])."""
+        operand = self.read_cell(self.read_cell(command["C"]))
+        self.write_cell(command["B"], sgn(operand))
 
     def run(self):
         """Выполнить все команды программы."""
